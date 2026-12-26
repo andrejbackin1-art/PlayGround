@@ -208,8 +208,12 @@ function fail(){
  if(!playing||paused)return; playing=false;clearInterval(spawnTimer);clearInterval(clockTimer);beep(0,false); document.querySelector('#failOverlay').classList.remove('hidden');
 }
 function finishGame(){
- if(!playing)return; playing=false;clearInterval(spawnTimer);clearInterval(clockTimer); document.querySelector('#judgement').textContent='TRACK CLEARED';document.querySelector('#judgement').classList.remove('show');void document.query('#judgement').offsetWidth;document.query('#judgement').classList.add('show');
- setTimeout(()=>document.querySelector('#failOverlay').classList.remove('hidden'),700);
+ if(!playing)return; playing=false;clearInterval(spawnTimer);clearInterval(clockTimer); document.querySelector('#judgement').textContent='TRACK CLEARED';document.querySelector('#judgement').classList.remove('show');void document.querySelector('#judgement').offsetWidth;document.querySelector('#judgement').classList.add('show');
+ setTimeout(()=>{
+  document.querySelector('#failOverlay').querySelector('h2').innerHTML='TRACK <span>CLEARED</span>';
+  document.querySelector('#failOverlay').querySelector('p').textContent='No mistakes. Beautiful run.';
+  document.querySelector('#failOverlay').classList.remove('hidden');
+ },700);
 }
 
 function pressLane(lane){
@@ -242,7 +246,7 @@ function togglePause(){
  if(!paused){ startTime=performance.now()-elapsedBeforePause; schedule(); }
  else elapsedBeforePause=performance.now()-startTime;
 }
-function toMenu(){ playing=false;paused=false;clearInterval(spawnTimer);clearInterval(clockTimer);document.query('#pauseOverlay').classList.add('hidden');document.query('#failOverlay').classList.add('hidden');game.classList.add('hidden');menu.classList.remove('hidden'); }
+function toMenu(){ playing=false;paused=false;clearInterval(spawnTimer);clearInterval(clockTimer);document.querySelector('#pauseOverlay').classList.add('hidden');document.querySelector('#failOverlay').classList.add('hidden');game.classList.add('hidden');menu.classList.remove('hidden'); }
 </script>
 </body>
 </html>

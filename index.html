@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>NOIZE//BEAT</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <style>
+    :root { --ink:#07070a; --acid:#d9ff36; --pink:#ff3ea5; --cyan:#42daf5; --paper:#f1f0e8; }
+    * { box-sizing:border-box; }
+    html,body { width:100%; height:100%; margin:0; overflow:hidden; }
+    body { font-family:Arial,Helvetica,sans-serif; background:var(--ink); color:var(--paper); }
+    button { font:inherit; }
+    #app { width:100%; height:100%; min-height:500px; position:relative; background:radial-gradient(circle at 50% 20%,#24204a 0,#10101b 38%,#07070a 75%); }
+    #app::before { content:""; position:absolute; inset:0; opacity:.16; pointer-events:none; background-image:linear-gradient(rgba(255,255,255,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.09) 1px,transparent 1px); background-size:42px 42px; }
+    .screen { position:absolute; inset:0; z-index:2; }
+    .hidden { display:none !important; }
+
+    /* menu */
+    #menu { display:grid; grid-template-columns:minmax(240px, .78fr) 1.22fr; }
+    .menu-left { padding:clamp(24px,4vw,62px); border-right:1px solid rgba(255,255,255,.13); display:flex; flex-direction:column; }
+    .brand { font-size:clamp(36px,6vw,78px); line-height:.82; letter-spacing:-.08em; font-weight:950; text-transform:uppercase; margin:0; }
+    .brand span { color:var(--acid); display:block; }
+    .tagline { margin:22px 0 0; color:#aaaabd; font-size:12px; letter-spacing:.22em; text-transform:uppercase; }
+    .menu-bottom { margin-top:auto; }
+    .steps { display:flex; gap:8px; align-items:center; margin-bottom:16px; }
+    .step { height:5px; flex:1; background:#30303b; }
+    .step.on { background:var(--acid); }
+    .hint { font-size:11px; color:#858596; letter-spacing:.12em; }
+
+    .menu-right { padding:clamp(24px,4vw,62px); overflow:hidden; display:flex; flex-direction:column; }
+    .eyebrow { color:var(--acid); font-size:12px; font-weight:900; letter-spacing:.18em; text-transform:uppercase; }
+    .song-list { margin-top:clamp(18px,3vh,38px); display:flex; flex-direction:column; gap:12px; overflow-y:auto; padding-right:8px; }
+    .song { width:100%; min-height:86px; border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.025); color:white; display:grid; grid-template-columns:64px 1fr auto; align-items:center; gap:18px; padding:10px 18px 10px 10px; text-align:left; cursor:pointer; transition:.16s ease; }
+    .song:hover,.song.selected { transform:translateX(-8px); border-color:var(--acid); background:rgba(217,255,54,.07); }
+    .cover { height:64px; width:64px; display:grid; place-items:center; font-size:27px; font-weight:950; letter-spacing:-.12em; background:var(--cover); color:#08080b; }
+    .song-name { font-size:clamp(16px,2vw,25px); font-weight:900; text-transform:uppercase; }
+    .song-meta { color:#8c8c9c; font-size:11px; margin-top:7px; letter-spacing:.12em; }
+    .bpm { color:var(--acid); font-weight:900; font-size:12px; text-align:right; }
+    .bpm small { display:block; color:#777786; margin-top:5px; }
+    .play { margin-top:16px; height:58px; border:0; background:var(--acid); color:#090909; font-weight:950; letter-spacing:.16em; text-transform:uppercase; cursor:pointer; }
+    .play:active { transform:translateY(2px); }
+
+    /* game */
+    #game { display:grid; grid-template-columns:220px 1fr 220px; }
+    .side { position:relative; z-index:3; padding:30px 24px; border-right:1px solid rgba(255,255,255,.1); }
+    .side.right { border-right:0; border-left:1px solid rgba(255,255,255,.1); }
+    .stat-label { color:#858596; font-size:10px; letter-spacing:.18em; text-transform:uppercase; }
+    .score { font-size:44px; line-height:1; font-weight:950; margin-top:8px; letter-spacing:-.06em; }
+    .combo { margin-top:42px; }
+    .combo strong { display:block; color:var(--acid); font-size:70px; line-height:.9; letter-spacing:-.08em; }
+    .now { margin-top:auto; position:absolute; bottom:30px; left:24px; right:24px; }
+    .now-title { font-size:14px; font-weight:900; text-transform:uppercase; margin-top:8px; }
+
+    .stage { position:relative; overflow:hidden; }
+    .lanes { position:absolute; inset:0 8%; display:grid; grid-template-columns:repeat(4,1fr); }
+    .lane { border-left:1px solid rgba(255,255,255,.06); position:relative; }
+    .lane:last-child { border-right:1px solid rgba(255,255,255,.06); }
+    .lane.active { background:linear-gradient(transparent 0,rgba(217,255,54,.07) 70%,rgba(217,255,54,.14)); }
+    .hit-line { position:absolute; left:7%; right:7%; bottom:23%; height:3px; background:var(--acid); box-shadow:0 0 18px var(--acid); z-index:5; }
+    .hit-line::before { content:""; position:absolute; left:-8px; right:-8px; top:-5px; border-top:1px solid rgba(217,255,54,.35); }
+    .note { position:absolute; left:12%; right:12%; height:26px; top:-40px; border:2px solid white; background:var(--note-color); box-shadow:0 0 14px var(--note-color); z-index:4; }
+    .note::after { content:""; position:absolute; height:3px; left:12%; right:12%; top:50%; background:rgba(255,255,255,.9); }
+    .note.hit { animation:hit .18s forwards; }
+    @keyframes hit { to { opacity:0; transform:scale(1.5); } }
+    .judgement { position:absolute; z-index:8; left:0; right:0; bottom:29%; text-align:center; font-size:35px; font-weight:950; letter-spacing:.08em; opacity:0; color:var(--acid); text-transform:uppercase; }
+    .judgement.show { animation:judgement .38s forwards; }
+    @keyframes judgement { 20%{opacity:1;transform:scale(1.1)} 100%{opacity:0;transform:translateY(-24px)} }
+
+    .controls { position:absolute; z-index:10; left:8%; right:8%; bottom:7%; height:12%; display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+    .key { border:1px solid rgba(255,255,255,.24); background:rgba(12,12,18,.88); color:white; font-size:18px; font-weight:950; touch-action:none; user-select:none; cursor:pointer; }
+    .key:nth-child(1){border-bottom-color:var(--cyan)} .key:nth-child(2){border-bottom-color:var(--pink)} .key:nth-child(3){border-bottom-color:var(--acid)} .key:nth-child(4){border-bottom-color:#a88cff}
+    .key.pressed { background:white; color:#111; transform:scale(.96); }
+
+    .progress { position:absolute; top:20px; left:24px; right:24px; height:3px; background:#282834; }
+    .progress i { display:block; width:0; height:100%; background:var(--acid); }
+    .pause { position:absolute; top:34px; right:24px; width:42px; height:42px; border:1px solid rgba(255,255,255,.18); background:rgba(7,7,10,.7); color:white; cursor:pointer; }
+
+    #pauseOverlay,#failOverlay { position:absolute; inset:0; z-index:30; background:rgba(7,7,10,.78); backdrop-filter:blur(8px); display:grid; place-items:center; }
+    .overlay-box { text-align:center; }
+    .overlay-box h2 { font-size:clamp(54px,10vw,120px); margin:0; line-height:.85; letter-spacing:-.08em; }
+    .overlay-box h2 span { color:var(--acid); }
+    .overlay-box p { color:#aaaabd; letter-spacing:.16em; text-transform:uppercase; }
+    .overlay-actions { display:flex; gap:10px; justify-content:center; margin-top:28px; }
+    .overlay-actions button { min-width:150px; height:50px; border:1px solid rgba(255,255,255,.2); background:#17171f; color:white; text-transform:uppercase; font-weight:900; letter-spacing:.1em; cursor:pointer; }
+    .overlay-actions .primary { background:var(--acid); color:#090909; border:0; }
+
+    @media(max-width:780px) {
+      #menu { grid-template-columns:1fr; }
+      .menu-left { height:154px; border-right:0; border-bottom:1px solid rgba(255,255,255,.13); padding:20px; }
+      .brand { font-size:44px; }
+      .tagline { margin-top:10px; }
+      .menu-bottom { display:none; }
+      .menu-right { padding:18px 20px 20px; }
+      .song-list { margin-top:12px; gap:7px; }
+      .song { min-height:72px; grid-template-columns:54px 1fr auto; }
+      .cover { width:54px; height:54px; }
+      .play { height:50px; }
+      #game { grid-template-columns:84px 1fr 84px; }
+      .side { padding:18px 10px; }
+      .side.right { padding:18px 8px; }
+      .score { font-size:25px; }
+      .combo strong { font-size:43px; }
+      .combo { margin-top:28px; }
+      .now { display:none; }
+      .lanes { inset:0 2%; }
+      .hit-line { left:1%; right:1%; bottom:21%; }
+      .controls { left:2%; right:2%; bottom:5%; height:10%; }
+      .pause { right:8px; top:38px; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <section id="menu" class="screen">
+    <div class="menu-left">
+      <h1 class="brand">NOIZE<span>BEAT//</span></h1>
+      <p class="tagline">street rhythm laboratory</p>
+      <div class="menu-bottom"><div class="steps"><i class="step on"></i><i class="step"></i><i class="step"></i></div><div class="hint">SELECT A TRACK &nbsp;—&nbsp; PRESS 1 2 3 4</div></div>
+    </div>
+    <div class="menu-right">
+      <div class="eyebrow">Choose melody</div>
+      <div id="songList" class="song-list"></div>
+      <button id="playBtn" class="play">Start track</button>
+    </div>
+  </section>
+
+  <section id="game" class="screen hidden">
+    <aside class="side">
+      <div class="stat-label">Score</div><div id="score" class="score">000000</div>
+      <div class="combo"><div class="stat-label">Combo</div><strong id="combo">x0</strong></div>
+    </aside>
+    <main class="stage" id="stage">
+      <div class="progress"><i id="progress"></i></div><button id="pauseBtn" class="pause">Ⅱ</button>
+      <div class="lanes" id="lanes"><div class="lane"></div><div class="lane"></div><div class="lane"></div><div class="lane"></div></div>
+      <div class="hit-line"></div><div id="judgement" class="judgement">PERFECT</div>
+      <div class="controls"><button class="key" data-lane="0">1</button><button class="key" data-lane="1">2</button><button class="key" data-lane="2">3</button><button class="key" data-lane="3">4</button></div>
+    </main>
+    <aside class="side right">
+      <div class="stat-label">Accuracy</div><div id="accuracy" class="score">100%</div>
+      <div class="now"><div class="stat-label">Now playing</div><div id="nowTitle" class="now-title">Track</div></div>
+    </aside>
+  </section>
+
+  <div id="pauseOverlay" class="hidden"><div class="overlay-box"><h2>PAU<span>SE</span></h2><p>Catch your breath</p><div class="overlay-actions"><button id="quitBtn">Track list</button><button id="resumeBtn" class="primary">Resume</button></div></div></div>
+  <div id="failOverlay" class="hidden"><div class="overlay-box"><h2>MESS<span>UP</span></h2><p>One mistake. Back to the start.</p><div class="overlay-actions"><button id="failMenuBtn">Track list</button><button id="retryBtn" class="primary">Try again</button></div></div></div>
+</div>
+<script>
+const songs=[
+ {title:'Москва на выход', short:'MO', bpm:108, cover:'linear-gradient(135deg,#d9ff36,#77ca45)', notes:[0,2,1,3,0,1,2,3,1,0,3,2,0,2,1,3], difficulty:'Чёрный вход'},
+ {title:'Выходной', short:'ВХ', bpm:124, cover:'linear-gradient(135deg,#ff3ea5,#a73cff)', notes:[1,1,3,2,0,2,3,1,0,3,2,1,3,0,1,2], difficulty:'В свете'},
+ {title:'Говорит Москва', short:'GM', bpm:116, cover:'linear-gradient(135deg,#42daf5,#3e78ff)', notes:[0,3,1,2,0,2,3,1,2,0,1,3,0,3,2,1], difficulty:'Голос улицы'},
+ {title:'Белое море', short:'БМ', bpm:132, cover:'linear-gradient(135deg,#a88cff,#ff3ea5)', notes:[2,0,3,1,2,3,0,1,2,1,3,0,2,0,3,1], difficulty:'Северный ветер'}
+];
+let selected=0, score=0, combo=0, hits=0, misses=0, playing=false, paused=false;
+let spawnTimer=null, clockTimer=null, startTime=0, elapsedBeforePause=0, audio=null;
+const menu=document.querySelector('#menu'), game=document.querySelector('#game');
+
+function renderSongs(){
+ document.querySelector('#songList').innerHTML=songs.map((s,i)=>`<button class="song ${i===selected?'selected':''}" data-index="${i}"><span class="cover" style="background:${s.cover}">${s.short}</span><span><span class="song-name">${s.title}</span><div class="song-meta">${s.difficulty}</div></span><span class="bpm">${s.bpm}<small>BPM</small></span></button>`).join('');
+ document.querySelectorAll('.song').forEach(b=>b.onclick=()=>{selected=+b.dataset.index;renderSongs();});
+}
+renderSongs();
+
+function setupAudio(){
+ if(!audio) audio=new (window.AudioContext||window.webkitAudioContext)();
+ if(audio.state==='suspended') audio.resume();
+}
+function beep(lane,good=true){
+ if(!audio)return; const o=audio.createOscillator(),g=audio.createGain(); o.type=lane%2?'sawtooth':'square'; o.frequency.value=[110,146.83,196,246.94][lane]*(good?1:0.75); g.gain.setValueAtTime(.055,audio.currentTime); g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.09); o.connect(g).connect(audio.destination); o.start();o.stop(audio.currentTime+.1);
+}
+
+function startGame(){
+ setupAudio(); menu.classList.add('hidden'); game.classList.remove('hidden'); document.querySelector('#pauseOverlay').classList.add('hidden'); document.querySelector('#failOverlay').classList.add('hidden');
+ score=0;combo=0;hits=0;misses=0;playing=true;paused=false; elapsedBeforePause=0;
+ document.querySelector('#score').textContent='000000';document.querySelector('#combo').textContent='x0';document.querySelector('#accuracy').textContent='100%';document.querySelector('#nowTitle').textContent=songs[selected].title;
+ document.querySelectorAll('.lane').forEach(l=>l.innerHTML=''); startTime=performance.now(); schedule();
+}
+
+function schedule(){
+ clearInterval(spawnTimer);clearInterval(clockTimer);
+ const s=songs[selected], interval=60000/s.bpm/2;
+ let index=0, patternIndex=0;
+ function spawn(){
+  if(!playing||paused)return;
+  if(index>=s.notes.length) return finishGame();
+  const lane=s.notes[patternIndex++%s.notes.length];
+  const el=document.createElement('div'); el.className='note'; el.dataset.lane=lane;
+  const colors=['#42daf5','#ff3ea5','#d9ff36','#a88cff']; el.style.setProperty('--note-color',colors[lane]);
+  document.querySelectorAll('.lane')[lane].appendChild(el);
+  el._born=performance.now(); el._duration=interval*4.2;
+  el._raf=requestAnimationFrame(function move(now){
+   if(!playing)return; if(paused)return; const y=(now-el._born)/el._duration; el.style.top=`calc(-40px + ${y*132}%)`;
+   if(y>1.08){ cancelAnimationFrame(el._raf); el.remove(); fail(); }
+   else el._raf=requestAnimationFrame(move);
+  });
+  index++;
+ }
+ spawn(); spawnTimer=setInterval(spawn,interval);
+ clockTimer=setInterval(updateProgress,50);
+}
+
+function updateProgress(){
+ if(!playing||paused)return; const s=songs[selected], total=s.notes.length*(60000/s.bpm/2)+2500; const p=Math.min(100,(performance.now()-startTime)/total*100); document.querySelector('#progress').style.width=p+'%'
+}
+
+function fail(){
+ if(!playing||paused)return; playing=false;clearInterval(spawnTimer);clearInterval(clockTimer);beep(0,false); document.querySelector('#failOverlay').classList.remove('hidden');
+}
+function finishGame(){
+ if(!playing)return; playing=false;clearInterval(spawnTimer);clearInterval(clockTimer); document.querySelector('#judgement').textContent='TRACK CLEARED';document.querySelector('#judgement').classList.remove('show');void document.query('#judgement').offsetWidth;document.query('#judgement').classList.add('show');
+ setTimeout(()=>document.querySelector('#failOverlay').classList.remove('hidden'),700);
+}
+
+function pressLane(lane){
+ if(!playing||paused)return;
+ document.querySelectorAll(`.key[data-lane="${lane}"]`).forEach(k=>k.classList.add('pressed'));setTimeout(()=>document.querySelectorAll(`.key[data-lane="${lane}"]`).forEach(k=>k.classList.remove('pressed')),100);
+ document.querySelectorAll('.lane')[lane].classList.add('active');setTimeout(()=>document.querySelectorAll('.lane')[lane].classList.remove('active'),100);
+ const laneNotes=[...document.querySelectorAll(`.lane:nth-child(${lane+1}) .note`)];
+ let target=null, best=999;
+ laneNotes.forEach(n=>{const rect=n.getBoundingClientRect(); const line=document.querySelector('.hit-line').getBoundingClientRect(); const d=Math.abs((rect.top+rect.height/2)-(line.top+line.height/2)); if(d<best){best=d;target=n;}});
+ if(target&&best<70){
+  const quality=best<22?'PERFECT':best<48?'GREAT':'GOOD'; target.classList.add('hit');setTimeout(()=>target.remove(),180); combo++;hits++; score+=quality==='PERFECT'?100:quality==='GREAT'?75:50;beep(lane,true);
+ } else { combo=0;misses++;fail();return; }
+ document.querySelector('#score').textContent=String(score).padStart(6,'0');document.querySelector('#combo').textContent='x'+combo;
+ const total=Math.max(1,hits+misses); document.querySelector('#accuracy').textContent=Math.round(hits/total*100)+'%';
+ const j=document.querySelector('#judgement');j.textContent=quality;j.classList.remove('show');void j.offsetWidth;j.classList.add('show');
+}
+
+function bind(){
+ document.querySelector('#playBtn').onclick=startGame;
+ document.querySelector('#pauseBtn').onclick=togglePause; document.querySelector('#resumeBtn').onclick=togglePause;
+ document.querySelector('#quitBtn').onclick=toMenu;document.querySelector('#failMenuBtn').onclick=toMenu;document.querySelector('#retryBtn').onclick=startGame;
+ document.querySelectorAll('.key').forEach(k=>{k.onpointerdown=e=>{e.preventDefault();pressLane(+k.dataset.lane)}});
+ window.onkeydown=e=>{if(['1','2','3','4'].includes(e.key)){e.preventDefault();pressLane(+e.key-1)} if(e.key==='Escape'&&!game.classList.contains('hidden'))togglePause();};
+}
+bind();
+
+function togglePause(){
+ if(!playing&&document.querySelector('#pauseOverlay').classList.contains('hidden'))return;
+ paused=!paused; document.querySelector('#pauseOverlay').classList.toggle('hidden',!paused);
+ if(!paused){ startTime=performance.now()-elapsedBeforePause; schedule(); }
+ else elapsedBeforePause=performance.now()-startTime;
+}
+function toMenu(){ playing=false;paused=false;clearInterval(spawnTimer);clearInterval(clockTimer);document.query('#pauseOverlay').classList.add('hidden');document.query('#failOverlay').classList.add('hidden');game.classList.add('hidden');menu.classList.remove('hidden'); }
+</script>
+</body>
+</html>
